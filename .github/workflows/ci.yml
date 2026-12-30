@@ -1,29 +1,66 @@
+
 name: HTML CI Pipeline
 
 on:
   push:
     branches:
       - main
+
   pull_request:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   html-check:
+    name: Validate HTML
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Check HTML File
-        run: |
-          test -f index.html
-          echo "HTML file exists!"
-
       - name: Validate HTML Structure
         run: |
-          grep -q "<!DOCTYPE html>" index.html
-          grep -q "<html" index.html
-          grep -q "</html>" index.html
-          echo "HTML structure looks good!"
+          mkdir -p reports
+          status=0
+
+          check() {
+            if "$@"; then
+              echo "PASS: $*" | tee -a reports/validation-report.txt
+            else
+              echo "FAIL: $*" | tee -a reports/validation-report.txt
+              status=1
+            fi
+          }
+
+          check test -f index.html
+          check grep -qi "<!DOCTYPE html>" index.html
+          check grep -qi "<html" index.html
+          check grep -qi "</html>" index.html
+
+          exit "$status"
+
+      - name: Handle Validation Failure
+        if: failure()
+        run: echo "HTML validation failed!"
+
+      - name: Upload Validation Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: html-validation-report
+          path: reports/validation-report.txt
+          if-no-files-found: warn
+
+  summary:
+    name: CI Summary
+    needs: html-check
+    if: always()
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Show Validation Result
+        run: echo "HTML validation result: ${{ needs.html-check.result }}"
