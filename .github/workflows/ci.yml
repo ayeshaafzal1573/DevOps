@@ -1,0 +1,17 @@
+name: My First CI Workflow
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  first-job:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Welcome Message
+        run: echo "Hello Ayesha! GitHub Actions is working!"
+
+      - name: Check Repository
+        run: echo "My first CI pipeline is running successfully!"
